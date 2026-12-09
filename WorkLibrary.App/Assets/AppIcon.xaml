@@ -1,0 +1,28 @@
+<DrawingImage xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+  <DrawingImage.Drawing>
+    <DrawingGroup>
+      <GeometryDrawing Brush="#00000000" Geometry="M 0,0 L 256,0 L 256,256 L 0,256 Z"/>
+      <GeometryDrawing Brush="#FFD775" Geometry="M 24,77 Q 24,68 33,68 L 83,68 L 104,90 L 224,90 Q 232,90 232,98 L 232,210 Q 232,220 222,220 L 34,220 Q 24,220 24,210 Z">
+        <GeometryDrawing.Pen><Pen Brush="#C48A16" Thickness="3"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="#F6FAFF" Geometry="M 123,38 L 184,38 L 216,70 L 216,177 L 123,177 Z">
+        <GeometryDrawing.Pen><Pen Brush="#5689B6" Thickness="3"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="#B9D9F1" Geometry="M 184,38 L 184,70 L 216,70 Z"/>
+      <GeometryDrawing Geometry="M 140,87 L 197,87 M 140,104 L 190,104">
+        <GeometryDrawing.Pen><Pen Brush="#3D7EA9" Thickness="6" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Geometry="M 24,118 L 231,118 Q 241,118 239,129 L 222,211 Q 220,222 209,222 L 30,222 Q 21,222 20,212 L 13,130 Q 12,118 24,118 Z">
+        <GeometryDrawing.Brush>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FFE59B" Offset="0"/><GradientStop Color="#F7BA3D" Offset="1"/></LinearGradientBrush>
+        </GeometryDrawing.Brush>
+        <GeometryDrawing.Pen><Pen Brush="#C48A16" Thickness="3"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+      <GeometryDrawing Brush="#0078D4" Geometry="M 156,151 L 226,151 Q 234,151 234,159 L 234,223 Q 234,231 226,231 L 156,231 Q 148,231 148,223 L 148,159 Q 148,151 156,151 Z"/>
+      <GeometryDrawing Brush="White" Geometry="M 161,165 L 172,165 L 172,176 L 161,176 Z M 161,184 L 172,184 L 172,195 L 161,195 Z M 161,203 L 172,203 L 172,214 L 161,214 Z"/>
+      <GeometryDrawing Geometry="M 182,170 L 220,170 M 182,189 L 220,189 M 182,208 L 220,208">
+        <GeometryDrawing.Pen><Pen Brush="White" Thickness="6" StartLineCap="Round" EndLineCap="Round"/></GeometryDrawing.Pen>
+      </GeometryDrawing>
+    </DrawingGroup>
+  </DrawingImage.Drawing>
+</DrawingImage>

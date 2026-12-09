@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <AssemblyName>WorkLibrary.App</AssemblyName><ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.3.1</Version><Product>工作资料管理</Product><Company>WorkLibrary</Company>
+    <UpdaterPath Condition="'$(UpdaterPath)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\outputs\内置更新\更新组件\MxToolsUpdate.exe</UpdaterPath>
+    <ApplicationIcon>Assets/App.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="../WorkLibrary.Core/WorkLibrary.Core.csproj" /></ItemGroup>
+  <ItemGroup><Resource Include="Assets/App.png" /><Resource Include="Assets/App.ico" /></ItemGroup>
+  <ItemGroup Condition="Exists('$(UpdaterPath)')">
+    <Content Include="$(UpdaterPath)" Link="Updater/MxToolsUpdate.exe" TargetPath="Updater/MxToolsUpdate.exe" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <Target Name="CheckPublishUpdater" BeforeTargets="PrepareForPublish">
+    <Error Condition="!Exists('$(UpdaterPath)')" Text="发布需要 MxToolsUpdate.exe，请设置 UpdaterPath。" />
+  </Target>
+  <ItemGroup><Content Include="../Docs/项目中心上手指南.md" Link="项目中心上手指南.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="项目中心上手指南.md" /></ItemGroup>
+  <ItemGroup><Content Include="../Docs/新版操作说明.md" Link="新版操作说明.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="新版操作说明.md" /></ItemGroup>
+  <ItemGroup Condition="Exists('Native/Everything64.dll')"><EmbeddedResource Include="Native/Everything64.dll" LogicalName="WorkLibrary.Everything64.dll" /></ItemGroup>
+  <ItemGroup><Content Include="Native/Everything-SDK-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" TargetPath="ThirdParty/Everything-SDK-LICENSE.txt" /></ItemGroup>
+</Project>

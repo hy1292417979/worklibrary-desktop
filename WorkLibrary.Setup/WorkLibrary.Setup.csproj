@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>WorkLibrary.Setup</AssemblyName>
+    <Version>1.3.1</Version>
+    <ApplicationIcon>../WorkLibrary.App/Assets/App.ico</ApplicationIcon>
+    <Product>工作资料管理</Product>
+    <Description>工作资料管理：当前用户安装程序</Description>
+    <PayloadZip Condition="'$(PayloadZip)' == ''">$(MSBuildThisFileDirectory)..\..\payload.zip</PayloadZip>
+  </PropertyGroup>
+  <ItemGroup><EmbeddedResource Include="../WorkLibrary.App/Assets/App.ico" LogicalName="WorkLibrary.Setup.App.ico" /></ItemGroup>
+  <ItemGroup Condition="Exists('$(PayloadZip)')">
+    <EmbeddedResource Include="$(PayloadZip)" LogicalName="WorkLibrary.Setup.Payload.zip" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,219 @@
+<Window x:Class="WorkLibrary.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="工作资料管理" Icon="{StaticResource ApplicationIcon}" Width="1420" Height="900" MinWidth="1120" MinHeight="680"
+        WindowStartupLocation="CenterScreen">
+  <Grid Background="White">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="46"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="26"/>
+    </Grid.RowDefinitions>
+
+    <Border Background="#F3F3F3" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,0,1" Padding="16,6">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Image Source="{StaticResource ApplicationIcon}" Width="26" Height="26" Margin="0,0,10,0" VerticalAlignment="Center"/>
+          <TextBlock Text="工作资料库" FontSize="16" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock Text="当前资料库" Foreground="{StaticResource SecondaryText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+          <ComboBox x:Name="LibrarySelector" Width="220" DisplayMemberPath="Name" SelectionChanged="Library_Changed"/>
+          <Button Content="选择资料库" Click="AddLibrary_Click" Margin="10,0,0,0"/>
+          <Button Content="设置与备份" Click="Settings_Click" Margin="8,0,0,0"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="200" MinWidth="150" MaxWidth="340"/><ColumnDefinition Width="5"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <Border Background="#F7F7F7" BorderBrush="{StaticResource Divider}" BorderThickness="0,0,1,0">
+        <DockPanel Margin="8,12,8,10">
+          <StackPanel DockPanel.Dock="Top">
+            <Button x:Name="BrowseNav" Style="{StaticResource NavigationButton}" Click="Browse_Click">
+              <StackPanel Orientation="Horizontal"><Image Source="{StaticResource FolderIcon}" Width="18" Height="18" Margin="0,0,7,0"/><TextBlock Text="全部资料"/></StackPanel>
+            </Button>
+            <Button x:Name="ProjectsNav" Style="{StaticResource NavigationButton}" Click="Projects_Click">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8F1;" FontFamily="Segoe MDL2 Assets" Foreground="{StaticResource Accent}" Width="25" VerticalAlignment="Center"/><TextBlock Text="项目中心"/></StackPanel>
+            </Button>
+            <Button x:Name="FavoritesNav" Style="{StaticResource NavigationButton}" Click="Favorites_Click">
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE734;" FontFamily="Segoe MDL2 Assets" Foreground="#B58519" Width="25" VerticalAlignment="Center"/><TextBlock Text="收藏与常用"/></StackPanel>
+            </Button>
+            <Border BorderBrush="#E1E1E1" BorderThickness="0,0,0,1" Margin="4,10,4,12"/>
+            <TextBlock Text="原始目录" Foreground="{StaticResource SecondaryText}" Margin="10,0,0,8"/>
+          </StackPanel>
+          <StackPanel DockPanel.Dock="Bottom">
+            <Border BorderBrush="#E1E1E1" BorderThickness="0,1,0,0" Margin="4,8"/>
+            <TextBlock x:Name="LibraryState" Text="尚未选择资料库" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="5,2,5,10" FontSize="12"/>
+            <Button Content="更新搜索索引" ToolTip="重新扫描资料库；F5 仅刷新当前列表。" Click="Scan_Click" Margin="0,0,0,6"/>
+            <Button x:Name="CancelScanButton" Content="停止当前任务" Click="CancelTask_Click" IsEnabled="False" Margin="0"/>
+          </StackPanel>
+          <TreeView x:Name="DirectoryTree" SelectedItemChanged="Tree_Selected" PreviewMouseRightButtonDown="Tree_RightClick" PreviewMouseDoubleClick="Tree_DoubleClick"/>
+        </DockPanel>
+      </Border>
+
+      <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="#EEEEEE"/>
+      <Grid Grid.Column="2" Margin="12,10,12,8">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <StackPanel Margin="2,0,0,8">
+          <TextBlock x:Name="PageTitle" Text="工作资料管理" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+          <TextBlock x:Name="PageSubtitle" Text="选择工作总文件夹，建立可浏览、可分类的资料库。" Foreground="{StaticResource SecondaryText}" Margin="0,3,0,0" FontSize="12" TextTrimming="CharacterEllipsis"/>
+        </StackPanel>
+
+        <DockPanel Grid.Row="1" Margin="0,0,0,8">
+          <Button DockPanel.Dock="Right" Content="＋ 新标签页" Click="NewTab_Click" Margin="8,0,0,0" VerticalAlignment="Center"/>
+          <TabControl x:Name="BrowseTabs" MinHeight="36" BorderThickness="0,0,0,1" SelectionChanged="Tab_Changed"/>
+        </DockPanel>
+
+        <Grid Grid.Row="2" Margin="0,0,0,8">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="320"/></Grid.ColumnDefinitions>
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="BackButton" Content="←" Click="Back_Click" Width="30" ToolTip="后退（Alt+左箭头）"/>
+            <Button x:Name="ForwardButton" Content="→" Click="Forward_Click" Width="30" ToolTip="前进（Alt+右箭头）"/>
+            <Button x:Name="UpButton" Content="↑" Click="Up_Click" Width="30" ToolTip="上一级（Alt+上箭头）"/>
+            <Button Content="↻" Click="RefreshView_Click" Width="30" ToolTip="刷新当前列表（F5）"/>
+          </StackPanel>
+          <Grid Grid.Column="1" MinWidth="100">
+            <Border x:Name="AddressDisplay" BorderBrush="#C8CFD8" BorderThickness="1" Background="White" Padding="5,2" MouseLeftButtonDown="Address_Click" ToolTip="点击路径跳转；点击空白编辑地址（Ctrl+L）">
+              <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"><StackPanel x:Name="BreadcrumbItems" Orientation="Horizontal"/></ScrollViewer>
+            </Border>
+            <TextBox x:Name="AddressBox" Visibility="Collapsed" KeyDown="Address_KeyDown" LostFocus="Address_LostFocus"/>
+            <TextBlock x:Name="Breadcrumb" Visibility="Collapsed"/>
+          </Grid>
+          <DockPanel Grid.Column="2" Margin="8,0,0,0">
+            <Button x:Name="ClearSearchButton" DockPanel.Dock="Right" Content="×" ToolTip="清除搜索（Esc）" Click="ClearSearch_Click" Margin="4,0,0,0" Width="28"/>
+            <ComboBox x:Name="SearchScope" DockPanel.Dock="Left" Width="104" SelectedIndex="0" SelectionChanged="SearchScope_Changed" Margin="0,0,4,0"><ComboBoxItem Content="整个资料库"/><ComboBoxItem Content="当前文件夹"/></ComboBox>
+            <Grid><TextBox x:Name="SearchBox" ToolTip="搜索名称、路径、标签或备注（Ctrl+F）" KeyDown="Search_KeyDown" TextChanged="Search_TextChanged"/><TextBlock x:Name="SearchHint" Text="搜索资料…" IsHitTestVisible="False" Foreground="{StaticResource SecondaryText}" Margin="8,0,3,0" VerticalAlignment="Center" FontSize="12" TextTrimming="CharacterEllipsis"/></Grid>
+          </DockPanel>
+        </Grid>
+
+        <Border x:Name="ProjectContext" Grid.Row="3" Visibility="Collapsed" Background="#EDF5FF" BorderBrush="#CEE2F9" BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,0,0,8">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+              <Button Content="项目文件" Click="ProjectFiles_Click"/>
+              <Button Content="分类资料" Click="ContextCategories_Click"/>
+              <Button Content="项目中心" Click="Projects_Click" Margin="0"/>
+            </StackPanel>
+            <TextBlock x:Name="ProjectContextName" VerticalAlignment="Center" Foreground="#174C83" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,10,0"/>
+          </DockPanel>
+        </Border>
+        <Grid Grid.Row="4">
+          <Grid x:Name="FilesPanel">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="MetadataGap" Width="0"/><ColumnDefinition x:Name="MetadataWidth" Width="0"/></Grid.ColumnDefinitions>
+            <Grid>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <DockPanel Margin="0,0,0,4">
+                <Button x:Name="DetailsToggle" DockPanel.Dock="Right" Content="资料信息 ▸" Click="ToggleDetails_Click" ToolTip="显示或隐藏标签与备注（Alt+Shift+P）" Margin="6,0,0,4"/>
+                <WrapPanel>
+                <Button x:Name="NewFolderButton" Style="{StaticResource CommandButton}" Content="新建文件夹" Click="NewFolder_Click"/>
+                <Button Style="{StaticResource CommandButton}" Content="剪切" Click="Cut_Click" ToolTip="Ctrl+X"/>
+                <Button Style="{StaticResource CommandButton}" Content="复制" Click="Copy_Click" ToolTip="Ctrl+C"/>
+                <Button Style="{StaticResource CommandButton}" Content="粘贴" Click="Paste_Click" ToolTip="Ctrl+V"/>
+                <Button x:Name="RenameButton" Style="{StaticResource CommandButton}" Content="重命名" Click="Rename_Click" ToolTip="F2"/>
+                <Button x:Name="ClassifyButton" Style="{StaticResource CommandButton}" Content="加入分类" Click="AddLink_Click"/>
+                <Button Style="{StaticResource CommandButton}" Content="更多 ⋯" Click="MoreFiles_Click"/>
+                <Button x:Name="CreateFoldersButton" Visibility="Collapsed" Click="ProjectFolders_Click"/>
+                <Button x:Name="TransferButton" Visibility="Collapsed" Click="Transfer_Click"/>
+                <Button x:Name="DeleteButton" Visibility="Collapsed" Click="Delete_Click"/>
+                </WrapPanel>
+              </DockPanel>
+              <Grid Grid.Row="1">
+              <DataGrid x:Name="FileGrid" MouseDoubleClick="File_DoubleClick" SelectionChanged="File_SelectionChanged" KeyDown="File_KeyDown" PreviewMouseRightButtonDown="File_RightButtonDown" PreviewMouseRightButtonUp="File_RightButtonUp">
+                <DataGrid.RowStyle>
+                  <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                    <Setter Property="ToolTip" Value="{Binding RelativePath}"/>
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding Missing}" Value="True"><Setter Property="Foreground" Value="#B42318"/><Setter Property="ToolTip" Value="原位置暂不可用；收藏、标签和备注仍保留。"/></DataTrigger>
+                      <Trigger Property="IsSelected" Value="True"><Setter Property="Foreground" Value="{DynamicResource {x:Static SystemColors.HighlightTextBrushKey}}"/></Trigger>
+                    </Style.Triggers>
+                  </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                  <DataGridTemplateColumn Header="名称" SortMemberPath="Name" Width="*" MinWidth="160"><DataGridTemplateColumn.CellTemplate><DataTemplate><DockPanel>
+                    <TextBlock DockPanel.Dock="Left" FontFamily="Segoe MDL2 Assets" Width="24" VerticalAlignment="Center"><TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Text" Value="&#xE8A5;"/><Setter Property="Foreground" Value="#6A839D"/><Style.Triggers><DataTrigger Binding="{Binding IsDirectory}" Value="True"><Setter Property="Text" Value="&#xE8B7;"/><Setter Property="Foreground" Value="#B78B22"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource GridNameText}"/>
+                  </DockPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                  <DataGridTextColumn x:Name="LocationColumn" Header="所在位置" Binding="{Binding RelativePath}" ElementStyle="{StaticResource GridNameText}" Width="230" Visibility="Collapsed"/>
+                  <DataGridTextColumn Header="类型" Binding="{Binding Kind}" Width="75"/>
+                  <DataGridTextColumn Header="大小" Binding="{Binding SizeText}" Width="85"/>
+                  <DataGridTextColumn Header="修改时间" Binding="{Binding ModifiedText}" Width="150"/>
+                </DataGrid.Columns>
+              </DataGrid>
+              <StackPanel x:Name="FilesEmpty" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Margin="20" IsHitTestVisible="False"><TextBlock x:Name="FilesEmptyTitle" Text="文件夹为空" FontSize="21" TextAlignment="Center"/><TextBlock x:Name="FilesEmptyHint" Text="可新建文件夹，或将复制的资料粘贴到这里。" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource SecondaryText}" Margin="0,10,0,0"/></StackPanel>
+              </Grid>
+              <Grid Grid.Row="2" Margin="0,8,0,0">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock x:Name="ResultCount" VerticalAlignment="Center" Foreground="{StaticResource SecondaryText}" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal"><Button x:Name="PreviousPageButton" Content="上一页" Click="Previous_Click"/><Button x:Name="NextPageButton" Content="下一页" Click="Next_Click" Margin="0"/></StackPanel>
+              </Grid>
+            </Grid>
+            <GridSplitter x:Name="MetadataSplitter" Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Visibility="Collapsed"/>
+            <Border x:Name="MetadataPanel" Grid.Column="2" Visibility="Collapsed" Background="#F7F7F7" BorderBrush="#E1E1E1" BorderThickness="1" Padding="12" IsEnabled="False">
+              <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+                <TextBlock Text="资料信息" FontWeight="SemiBold" FontSize="14"/>
+                <TextBlock x:Name="SelectedName" Text="选择文件或文件夹" TextWrapping="Wrap" Margin="0,12,0,8"/>
+                <TextBlock x:Name="SelectedPath" TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource SecondaryText}" Margin="0,0,0,14"/>
+                <TextBlock Text="标签（用逗号分隔）" Margin="0,0,0,5"/><TextBox x:Name="TagsBox" TextChanged="Metadata_Changed" Margin="0,0,0,10"/>
+                <TextBlock Text="备注" Margin="0,0,0,5"/><TextBox x:Name="NotesBox" TextChanged="Metadata_Changed" Height="110" AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10"/>
+                <CheckBox x:Name="FavoriteCheck" Content="加入收藏（立即保存）" ToolTip="勾选或取消会立即保存收藏状态；标签和备注仍需点击保存资料信息。" Checked="Favorite_Changed" Unchecked="Favorite_Changed" Margin="0,0,0,14"/>
+                <TextBlock x:Name="MetadataSaveState" Text="标签与备注自动保存" FontSize="12" Foreground="{StaticResource SecondaryText}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                <Button Content="立即保存" Click="SaveMetadata_Click" Margin="0,0,0,6"/>
+                <Button Content="复制完整路径" Click="CopyPath_Click" Margin="0,0,0,6"/>
+                <Button Content="打开所在目录" Click="Reveal_Click" Margin="0,0,0,6"/>
+                <Button Content="添加到资料分类" Click="AddLink_Click" Margin="0,0,0,6"/>
+                <Button Content="将选中资料设为项目" Click="RegisterProject_Click" Margin="0"/>
+              </StackPanel></ScrollViewer>
+            </Border>
+          </Grid>
+
+          <Grid x:Name="ProjectsPanel" Visibility="Collapsed">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <WrapPanel Margin="0,0,0,4">
+              <Button Style="{StaticResource CommandButton}" Content="＋ 添加已有项目" Click="AddExistingProject_Click" Background="#E8F2FF"/>
+              <ComboBox x:Name="YearFilter" Width="110" SelectionChanged="Filter_Changed" Margin="0,0,6,4"/>
+              <ComboBox x:Name="TypeFilter" Width="130" Margin="0,0,6,4" SelectionChanged="Filter_Changed"/>
+              <ComboBox x:Name="StatusFilter" Width="110" Margin="0,0,8,4" SelectionChanged="Filter_Changed"/>
+              <Button x:Name="ProjectEditButton" Style="{StaticResource CommandButton}" Content="编辑档案" ToolTip="编辑业务类型、状态和年月；选中多个项目可批量修改。" Click="EditProjects_Click"/>
+              <Button x:Name="ProjectEnterButton" Style="{StaticResource CommandButton}" Content="打开文件" Click="EnterProject_Click"/>
+              <Button x:Name="ProjectRemoveButton" Style="{StaticResource CommandButton}" Content="移除项目" ToolTip="移除选中的项目档案和分类入口，原文件、文件夹及收藏备注保留。" Click="RemoveProjects_Click" IsEnabled="False"/>
+              <Button x:Name="ProjectCreateFoldersButton" Visibility="Collapsed" Click="ProjectFolders_Click"/>
+              <Button x:Name="ProjectClassifyButton" Style="{StaticResource CommandButton}" Content="分类资料" Click="Categories_Click"/>
+              <Button Style="{StaticResource CommandButton}" Content="更多 ⋯" Click="MoreProjects_Click"/>
+            </WrapPanel>
+            <Grid Grid.Row="1">
+            <DataGrid x:Name="ProjectGrid" MouseDoubleClick="Project_DoubleClick" SelectionChanged="Project_SelectionChanged" PreviewMouseRightButtonDown="Project_RightButtonDown" PreviewMouseRightButtonUp="Project_RightButtonUp">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="项目名称" Binding="{Binding DisplayName}" ElementStyle="{StaticResource GridNameText}" Width="*" MinWidth="160"/>
+                <DataGridTextColumn Header="归档年月" Binding="{Binding ArchiveText}" Width="100"/>
+                <DataGridTextColumn Header="业务类型" Binding="{Binding Types}" Width="145"/>
+                <DataGridTextColumn Header="状态" Binding="{Binding Status}" Width="85"/>
+                <DataGridTextColumn Header="客户" Binding="{Binding Customer}" Width="115"/>
+                <DataGridTextColumn Header="地区" Binding="{Binding Region}" Width="85"/>
+                <DataGridCheckBoxColumn Header="路径缺失" Binding="{Binding Missing}" Width="75"/>
+              </DataGrid.Columns>
+            </DataGrid>
+            <StackPanel x:Name="ProjectsEmpty" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="420" Margin="20"><TextBlock x:Name="ProjectsEmptyTitle" Text="把常用项目加进来" FontSize="21" TextAlignment="Center"/><TextBlock x:Name="ProjectsEmptyHint" Text="选一个已有项目文件夹，即可管理档案和分类资料。" TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource SecondaryText}" Margin="0,10,0,18"/><Button Content="＋ 添加已有项目" Click="AddExistingProject_Click" HorizontalAlignment="Center"/><Button Content="清除筛选" Click="ResetProjectFilters_Click" HorizontalAlignment="Center" Margin="0,8,0,0"/></StackPanel>
+            </Grid>
+            <TextBlock x:Name="ProjectCount" Grid.Row="2" Text="双击打开项目；Ctrl / Shift 多选；右键查看更多操作。" Foreground="{StaticResource SecondaryText}" FontSize="12" Margin="2,8,0,0" TextWrapping="Wrap"/>
+          </Grid>
+          <ContentControl x:Name="CategoryHost" Visibility="Collapsed"/>
+
+          <Border x:Name="WelcomePanel" Background="White" BorderBrush="#E1E1E1" BorderThickness="1">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440" Margin="24">
+              <Image Source="{StaticResource FolderIcon}" Width="56" Height="48" Margin="0,0,0,20"/>
+              <TextBlock Text="添加工作资料文件夹" FontSize="22" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap"/>
+              <TextBlock Text="保留原有文件与目录，在软件中管理项目、收藏、标签和资料分类。" TextAlignment="Center" TextWrapping="Wrap" Foreground="{StaticResource SecondaryText}" Margin="8,14,8,20" LineHeight="23"/>
+              <Button Content="选择工作资料文件夹" Click="AddLibrary_Click" HorizontalAlignment="Center" Padding="20,8" Margin="0"/>
+              <TextBlock Text="原软件打开文件  ·  单机本地管理" Foreground="{StaticResource SecondaryText}" FontSize="12" TextAlignment="Center" Margin="0,18,0,0"/>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Grid>
+    </Grid>
+
+    <Border Grid.Row="2" Background="#F3F3F3" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" Padding="12,3">
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="StatusText" Text="准备就绪" FontSize="12" TextTrimming="CharacterEllipsis"/><Button Grid.Column="1" Content="v1.3.1 · 快捷键帮助" Click="ShortcutHelp_Click" MinHeight="18" Padding="6,0" BorderThickness="0" Background="Transparent" FontSize="12" Margin="12,0,0,0"/></Grid>
+    </Border>
+  </Grid>
+</Window>
