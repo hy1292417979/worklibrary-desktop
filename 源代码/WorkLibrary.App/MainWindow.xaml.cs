@@ -14,6 +14,7 @@ public partial class MainWindow : Window
     private readonly WorkspaceStore store;
     private readonly IndexService index;
     private readonly SearchService search;
+    private readonly QuickAccessStore quickAccess;
     private AppPreferences preferences=new();
     private LibraryInfo? library;
     private string relative="", view="files", query="";
@@ -42,6 +43,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         store=new WorkspaceStore(dbPath);index=new IndexService(store);search=new SearchService(store);
+        quickAccess=new QuickAccessStore(Path.Combine(App.DataDirectory,"quick-access.json"));
         preferences=new PreferencesStore(Path.Combine(App.DataDirectory,"preferences.json")).Load();InitializeInteraction();
         Loaded+=async(_,_)=>
         {
@@ -113,6 +115,7 @@ public partial class MainWindow : Window
         ClearSearchInput();var selectedLibrary=LibrarySelector.SelectedItem as LibraryInfo;library=selectedLibrary==null?null:store.ListLibraries().FirstOrDefault(x=>x.Id==selectedLibrary.Id);relative="";offset=0;view="files";FileGrid.ItemsSource=null;ProjectGrid.ItemsSource=null;
         watcher?.Dispose();watcher=null;changedPaths.Clear();while(renamedPaths.TryDequeue(out _)){}dirty=false;fullRescan=false;DirectoryTree.Items.Clear();
         if(library==null){loadCancel?.Cancel();++loadGeneration;SetPanels(false);return;}
+        RefreshQuickAccess();
         ResetTabs();
         LibraryState.Text=Directory.Exists(library.RootPath)?"本地资料库已连接":"资料库离线 · 保留管理信息";
         var root=new TreeViewItem{Header=library.Name,Tag="",IsExpanded=true};DirectoryTree.Items.Add(root);PopulateTree(root);
@@ -131,6 +134,70 @@ public partial class MainWindow : Window
         }
         await search.WarmAsync(library);
         await LoadFiles();
+    }
+    private void RefreshQuickAccess()
+    {
+        if (QuickAccessList == null) return;
+        QuickAccessList.ItemsSource = library == null ? null : quickAccess.List(library.Id);
+    }
+
+    private QuickAccessItem? SelectedQuickAccess() => QuickAccessList.SelectedItem as QuickAccessItem;
+
+    private void RecordQuickAccess(string kind, string path, string name, string? projectId = null, string? categoryId = null)
+    {
+        if (library == null) return;
+        quickAccess.Touch(new QuickAccessItem(library.Id, path, kind, name, projectId, categoryId));
+        RefreshQuickAccess();
+    }
+
+    private async void QuickAccess_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        var item = SelectedQuickAccess();
+        if (item == null || library == null || !item.LibraryId.Equals(library.Id, StringComparison.OrdinalIgnoreCase)) return;
+        try
+        {
+            quickAccess.Touch(item); RefreshQuickAccess();
+            if (item.TargetKind == "project")
+            {
+                var project = store.GetProjects(library.Id).FirstOrDefault(x => x.Id == item.ProjectId) ?? store.GetProjects(library.Id).FirstOrDefault(x => x.RelativePath.Equals(item.RelativePath, StringComparison.OrdinalIgnoreCase));
+                if (project != null) { if (project.IsFile) OpenExternal(PathRules.Resolve(library.RootPath, project.RelativePath)); else { ClearSearchInput(); relative = project.RelativePath; view = "files"; offset = 0; await LoadFiles(); } }
+            }
+            else if (item.TargetKind == "projects")
+            {
+                ClearSearchInput(); view = "projects"; LoadProjects(true);
+            }
+            else if (item.TargetKind == "category")
+            {
+                var project = store.GetProjects(library.Id).FirstOrDefault(x => x.Id == item.ProjectId);
+                if (project != null) ShowProjectCategories(project);
+            }
+            else
+            {
+                ClearSearchInput(); relative = item.RelativePath; view = "files"; offset = 0; await LoadFiles();
+            }
+        }
+        catch (Exception error) { ShowError(error); }
+    }
+
+    private void QuickAccess_RightButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (Ancestor<ListBoxItem>(e.OriginalSource as DependencyObject) is ListBoxItem row && row.DataContext is QuickAccessItem item)
+        {
+            QuickAccessList.SelectedItem = item;
+        }
+    }
+
+    private void QuickAccess_RightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (Ancestor<ListBoxItem>(e.OriginalSource as DependencyObject) == null) return;
+        if (SelectedQuickAccess() is not QuickAccessItem item) return;
+        var menu = new ContextMenu();
+        var pin = new MenuItem { Header = item.IsPinned ? "取消固定" : "固定到快速入口" };
+        pin.Click += (_, _) => { if (quickAccess.SetPinned(item.LibraryId, item.TargetKind, item.RelativePath, !item.IsPinned, item.ProjectId, item.CategoryId)) RefreshQuickAccess(); else SetStatus("固定入口最多保留 10 个。"); };
+        var remove = new MenuItem { Header = "从快速入口移除" };
+        remove.Click += (_, _) => { quickAccess.Remove(item); RefreshQuickAccess(); };
+        menu.Items.Add(pin); menu.Items.Add(remove);
+        menu.PlacementTarget = QuickAccessList; menu.IsOpen = true; e.Handled = true;
     }
     private void PopulateTree(TreeViewItem node)
     {
@@ -171,7 +238,7 @@ public partial class MainWindow : Window
     {
         // A tree repaint is not navigation. Only retain the old fallback when the browsed folder truly disappeared.
         if(updatingDirectoryTree&&(view!="files"||library==null||Directory.Exists(PathRules.Resolve(library.RootPath,relative))))return;
-        if(e.NewValue is TreeViewItem n&&n.Tag is string path){ClearSearchInput();relative=path;offset=0;view="files";await LoadFiles();}
+        if(e.NewValue is TreeViewItem n&&n.Tag is string path){RecordQuickAccess("folder",path,path.Length==0?library!.Name:Path.GetFileName(path));ClearSearchInput();relative=path;offset=0;view="files";await LoadFiles();}
     }
     private void RefreshTreeNodes(IEnumerable<string> paths)
     {
@@ -203,6 +270,7 @@ public partial class MainWindow : Window
             foreach(var file in visibleFiles.Where(f=>selectedPaths.Contains(f.RelativePath)))FileGrid.SelectedItems.Add(file);
             ResultCount.Text=$"第 {currentOffset/PageSize+1} 页 · 本页 {visibleFiles.Count} 项";
             SetStatus(searchResult!=null?$"{searchResult.Engine} · 搜索 {searchResult.ElapsedMilliseconds} 毫秒{(searchResult.Fallback?" · 已回退到本机索引":"")}":Directory.Exists(active.RootPath)?"准备就绪":"离线模式：显示已索引内容，文件操作不可用。");
+            if (currentView == "files") RecordQuickAccess("folder", current, current.Length == 0 ? active.Name : Path.GetFileName(current));
             UpdateActionButtons();UpdateWorkspace();RememberTab();RememberNavigation();
         }catch(OperationCanceledException){}catch(Exception ex){if(generation==loadGeneration){visibleFiles=[];FileGrid.ItemsSource=visibleFiles;hasNextPage=false;UpdateWorkspace();FilesEmptyTitle.Text="无法读取这个位置";FilesEmptyHint.Text="可后退到上一个位置，或检查文件夹是否已移动。";SetStatus(ex.Message);}}finally{activeLoads--;if(generation==loadGeneration)loading=false;if(ReferenceEquals(loadCancel,currentCancel))loadCancel=null;currentCancel.Dispose();UpdateActionButtons();}
     }
@@ -292,7 +360,7 @@ public partial class MainWindow : Window
         }
     }
     private async void File_DoubleClick(object sender,MouseButtonEventArgs e)
-    {if(loading||e.ChangedButton!=MouseButton.Left||Ancestor<DataGridRow>(e.OriginalSource as DependencyObject)?.Item is not FileEntry file||!EnsureOnline()||file.LibraryId!=library!.Id)return;e.Handled=true;if(TryHandleModifiedFileDoubleClick(file,e))return;if(file.IsDirectory){ClearSearchInput();relative=file.RelativePath;offset=0;view="files";await LoadFiles();}else OpenExternal(PathRules.Resolve(library!.RootPath,file.RelativePath));}
+    {if(loading||e.ChangedButton!=MouseButton.Left||Ancestor<DataGridRow>(e.OriginalSource as DependencyObject)?.Item is not FileEntry file||!EnsureOnline()||file.LibraryId!=library!.Id)return;e.Handled=true;if(TryHandleModifiedFileDoubleClick(file,e))return;if(file.IsDirectory){RecordQuickAccess("folder",file.RelativePath,file.Name);ClearSearchInput();relative=file.RelativePath;offset=0;view="files";await LoadFiles();}else OpenExternal(PathRules.Resolve(library!.RootPath,file.RelativePath));}
     private async void File_KeyDown(object sender,KeyEventArgs e){if(e.Key==Key.Apps||e.Key==Key.F10&&Keyboard.Modifiers==ModifierKeys.Shift){e.Handled=true;ShowFileCommands(SelectedFiles().Count==0);}else if(e.Key==Key.Enter&&Keyboard.Modifiers==ModifierKeys.None){e.Handled=true;await OpenSelectionAsync();}}
     private void OpenExternal(string path)
     {try{Process.Start(new ProcessStartInfo(path){UseShellExecute=true});}catch(Exception ex){ShowError(ex);}}
@@ -352,7 +420,7 @@ public partial class MainWindow : Window
     }
     private static string ResultStatus(FileResult r)=>r.Message.Contains("已取消")?"取消":r.Skipped?"跳过":r.Success?"成功":"失败";
     private static string ActionName(FileAction action)=>action switch{FileAction.Copy=>"复制",FileAction.Move=>"移动",FileAction.Rename=>"重命名",FileAction.Recycle=>"回收站删除",_=>"新建文件夹"};
-    private void Projects_Click(object sender,RoutedEventArgs e){if(library==null)return;ClearSearchInput();view="projects";LoadProjects(true);}
+    private void Projects_Click(object sender,RoutedEventArgs e){if(library==null)return;RecordQuickAccess("projects", "", "项目中心");ClearSearchInput();view="projects";LoadProjects(true);}
     private void LoadProjects(bool resetFilters=false)
     {
         FlushMetadata();if(library==null)return;loadCancel?.Cancel();++loadGeneration;loading=false;SetPanels(true);PageTitle.Text="项目中心";PageSubtitle.Text="添加已有项目文件夹，集中查看档案和常用分类资料。";Breadcrumb.Text=library.RootPath;
@@ -414,7 +482,7 @@ public partial class MainWindow : Window
         }
         catch (Exception error) { ShowError(error); }
     }
-    private async Task EnterProject(){if(!EnsureOnline())return;if(ProjectGrid.SelectedItems.Count!=1){SetStatus("请选中一个项目后打开。");return;}if(ProjectGrid.SelectedItem is ProjectInfo project&&project.LibraryId==library!.Id){var full=PathRules.Resolve(library.RootPath,project.RelativePath);if(File.Exists(full)){OpenExternal(full);return;}ClearSearchInput();relative=project.RelativePath;view="files";offset=0;await LoadFiles();}}
+    private async Task EnterProject(){if(!EnsureOnline())return;if(ProjectGrid.SelectedItems.Count!=1){SetStatus("请选中一个项目后打开。");return;}if(ProjectGrid.SelectedItem is ProjectInfo project&&project.LibraryId==library!.Id){RecordQuickAccess("project",project.RelativePath,project.DisplayName,project.Id);var full=PathRules.Resolve(library.RootPath,project.RelativePath);if(File.Exists(full)){OpenExternal(full);return;}ClearSearchInput();relative=project.RelativePath;view="files";offset=0;await LoadFiles();}}
     private void EditProjects_Click(object sender,RoutedEventArgs e)
     {
         var projects=ProjectGrid.SelectedItems.Cast<ProjectInfo>().ToList();if(projects.Count==0)return;

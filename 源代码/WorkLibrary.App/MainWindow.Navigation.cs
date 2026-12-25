@@ -259,6 +259,7 @@ public partial class MainWindow
     {
         if (library == null) return;
         CancelAddressEditing();
+        RecordQuickAccess("folder", path, path.Length == 0 ? library.Name : Path.GetFileName(path));
         ClearSearchInput();
         relative = path;
         view = "files";

@@ -227,6 +227,7 @@ public partial class MainWindow
             Add("复制", () => Do(() => CopySelection(false)), mutable, Gesture("Copy"));
             Add("粘贴到当前文件夹", PasteFilesAsync, mutable && view == "files" && ClipboardHasFiles(), Gesture("Paste"));
             Add("复制完整路径", () => Do(() => Clipboard.SetText(string.Join(Environment.NewLine, selected.Select(file => PathRules.Resolve(active.RootPath, file.RelativePath))))));
+            Add("加入快速入口", () => Do(() => { var file = selected[0]; RecordQuickAccess("folder", file.IsDirectory ? file.RelativePath : Path.GetDirectoryName(file.RelativePath) ?? "", file.IsDirectory ? file.Name : Path.GetDirectoryName(file.RelativePath) ?? active.Name); }), !loading && selected.Count == 1);
             Add("复制 / 移动到…", () => Do(() => Transfer_Click(this,new RoutedEventArgs())), mutable);
             Add("重命名", () => RenameFilesAsync(selected), mutable, Gesture("Rename"));
             Add("删除到回收站", () => RunOperations(selected.Select(file => new FileRequest(FileAction.Recycle, file.RelativePath)).ToList(), ConflictPolicy.Skip), mutable, Gesture("Delete"));
@@ -260,6 +261,7 @@ public partial class MainWindow
             Add("刷新当前列表", async () => { if (view == "projects") LoadProjects(); else await LoadFiles(); }, !loading, Gesture("Refresh"));
             Add("在 Windows 中打开当前文件夹", () => Do(() => OpenExternal(PathRules.Resolve(active.RootPath, relative))));
             Add("当前文件夹属性", () => Do(() => ShowWindowsPropertiesForPath(PathRules.Resolve(active.RootPath, relative))));
+            Add("加入快速入口", () => Do(() => RecordQuickAccess("folder", currentFolder, currentFolder.Length == 0 ? active.Name : Path.GetFileName(currentFolder))), view == "files");
         }
         FileGrid.ContextMenu = menu;
         menu.PlacementTarget = placementTarget ?? FileGrid;

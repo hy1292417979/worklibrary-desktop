@@ -41,6 +41,8 @@
               <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE734;" FontFamily="Segoe MDL2 Assets" Foreground="#B58519" Width="25" VerticalAlignment="Center"/><TextBlock Text="收藏与常用"/></StackPanel>
             </Button>
             <Border BorderBrush="#E1E1E1" BorderThickness="0,0,0,1" Margin="4,10,4,12"/>
+            <TextBlock Text="快速入口" Foreground="{StaticResource SecondaryText}" Margin="10,0,0,6"/>
+            <ListBox x:Name="QuickAccessList" DisplayMemberPath="DisplayLabel" BorderThickness="0" Background="Transparent" MaxHeight="180" MouseDoubleClick="QuickAccess_DoubleClick" PreviewMouseRightButtonDown="QuickAccess_RightButtonDown" PreviewMouseRightButtonUp="QuickAccess_RightButtonUp" Margin="2,0,2,8"/>
             <TextBlock Text="原始目录" Foreground="{StaticResource SecondaryText}" Margin="10,0,0,8"/>
           </StackPanel>
           <StackPanel DockPanel.Dock="Bottom">
@@ -213,7 +215,7 @@
     </Grid>
 
     <Border Grid.Row="2" Background="#F3F3F3" BorderBrush="{StaticResource Divider}" BorderThickness="0,1,0,0" Padding="12,3">
-      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="StatusText" Text="准备就绪" FontSize="12" TextTrimming="CharacterEllipsis"/><Button Grid.Column="1" Content="v1.3.1 · 快捷键帮助" Click="ShortcutHelp_Click" MinHeight="18" Padding="6,0" BorderThickness="0" Background="Transparent" FontSize="12" Margin="12,0,0,0"/></Grid>
+      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><TextBlock x:Name="StatusText" Text="准备就绪" FontSize="12" TextTrimming="CharacterEllipsis"/><Button Grid.Column="1" Content="v1.3.2 · 快捷键帮助" Click="ShortcutHelp_Click" MinHeight="18" Padding="6,0" BorderThickness="0" Background="Transparent" FontSize="12" Margin="12,0,0,0"/></Grid>
     </Border>
   </Grid>
 </Window>

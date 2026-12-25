@@ -52,6 +52,7 @@ public partial class MainWindow
     private void ShowProjectCategories(ProjectInfo project)
     {
         if (library == null || project.LibraryId != library.Id) return;
+        RecordQuickAccess("category", project.IsFile ? Path.GetDirectoryName(project.RelativePath) ?? "" : project.RelativePath, project.DisplayName + " · 分类", project.Id);
         FlushMetadata(); loadCancel?.Cancel(); ++loadGeneration; loading=false; ClearSearchInput();
         categoryProjectId = project.Id; relative = project.IsFile ? Path.GetDirectoryName(project.RelativePath) ?? "" : project.RelativePath;
         view = "category"; offset = 0;
@@ -116,6 +117,7 @@ public partial class MainWindow
         Add("分类资料", Categories_Click, single);
         Add("编辑项目档案", EditProjects_Click, any);
         Add("打开源文件夹", Explorer_Click, single);
+        Add("加入快速入口", (_, _) => { if (single && ProjectGrid.SelectedItem is ProjectInfo project) RecordQuickAccess("project", project.RelativePath, project.DisplayName, project.Id); }, single);
         Add("按模板创建子文件夹", ProjectFolders_Click, single);
         menu.Items.Add(new Separator());
         Add("添加已有项目", AddExistingProject_Click);
